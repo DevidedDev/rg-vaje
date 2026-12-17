@@ -1,4 +1,4 @@
-node_modules/
+ls -l ~/chrome-webgpu.shnode_modules/
 dist/
 
 .vscode/*

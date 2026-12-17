@@ -25,20 +25,48 @@ const response = await fetch("./shader.wgsl");
 const code = await response.text();
 const shaderModule = device.createShaderModule({ code });
 
+
+
+//TEKSTURA
+const imageBitmap = await fetch('./data/diamong.png')
+    .then(response => response.blob())
+    .then(blob => createImageBitmap(blob));
+
+const texture = device.createTexture({
+    size: [imageBitmap.width, imageBitmap.height],
+    format: 'rgba8unorm',
+    usage:
+        GPUTextureUsage.TEXTURE_BINDING |
+        GPUTextureUsage.RENDER_ATTACHMENT |
+        GPUTextureUsage.COPY_DST,
+});
+
+device.queue.copyExternalImageToTexture(
+    { source: imageBitmap },
+    { texture },
+    [imageBitmap.width, imageBitmap.height]);
+
+//VZORČEVALNIK-optimizacija tekstur
+const sampler = device.createSampler({
+    minFilter: 'linear',
+    magFilter: 'linear',
+});
+
+
 // 3. OPIS OGLIŠČ (skupen vsem objektom, zato zunaj razreda)
 //samo pove kako naj vse stoji
 const vertexBufferLayout: GPUVertexBufferLayout = {
-  arrayStride: 28, // 12 + 16 = 28 B na oglišče
+  arrayStride: 20,
   attributes: [
     {
-      shaderLocation: 0, // @location(0) position
+      shaderLocation: 0,
       offset: 0,
-      format: "float32x3", // 3 × 4 B
+      format: "float32x3",
     },
     {
-      shaderLocation: 1, // @location(1) color
-      offset: 12, // barva se začne na 12. bajtu
-      format: "float32x4", // 4 × 4 B
+      shaderLocation: 1,
+      offset: 12,
+      format: "float32x2",
     },
   ],
 };
@@ -54,9 +82,15 @@ const pipeline = device.createRenderPipeline({
     targets: [{ format }],
   },
   layout: "auto",
+  depthStencil: {
+    depthWriteEnabled: true,
+    depthCompare: 'less',
+    format: 'depth24plus',
+  },
 });
 
-//GLOBINSKA SLIKA
+//GLOBINSKA SLIKA 
+//da gpu ve katera ploskev je pred kero in za teksture
 const depthTexture = device.createTexture({
     size: [canvas.width, canvas.height],
     format: 'depth24plus',
@@ -98,7 +132,11 @@ class objekt {
 
     this.bindGroup = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: this.uniformBuffer } }],
+      entries: [
+        { binding: 0, resource: { buffer: this.uniformBuffer } },
+        { binding: 1, resource: texture.createView() },
+        { binding: 2, resource: sampler },
+      ],
     });
 
     // enotska matrika = brez premika
@@ -123,15 +161,15 @@ class objekt {
 // Kvadrat, spodaj na sredini
 const kocka= new objekt(
   new Float32Array([
-    // position      // color          // index
-    -1, -1, -1,      0,  0,  0,  1,    //   0
-    -1, -1,  1,      0,  0,  1,  1,    //   1
-    -1,  1, -1,      0,  1,  0,  1,    //   2
-    -1,  1,  1,      0,  1,  1,  1,    //   3
-     1, -1, -1,      1,  0,  0,  1,    //   4
-     1, -1,  1,      1,  0,  1,  1,    //   5
-     1,  1, -1,      1,  1,  0,  1,    //   6
-     1,  1,  1,      1,  1,  1,  1,    //   7
+  // positions     // texcoords
+  -1, -1, -1,      0,  0,
+  -1, -1,  1,      0,  1,
+  -1,  1, -1,      1,  0,
+  -1,  1,  1,      1,  1,
+   1, -1, -1,      0,  0,
+   1, -1,  1,      0,  1,
+   1,  1, -1,      1,  0,
+   1,  1,  1,      1,  1,
   ]),
   new Uint32Array([
     0, 1, 2,    2, 1, 3,
@@ -176,6 +214,13 @@ function render() {
         storeOp: "store",
       },
     ],
+    depthStencilAttachment: {
+    view: depthTexture.createView(),
+    depthClearValue: 1,
+    depthLoadOp: 'clear',
+    depthStoreOp: 'discard',
+    }
+
   });
 
   renderPass.setPipeline(pipeline);
