@@ -1,4 +1,5 @@
-import { Mat4, Vec3 } from "gl-matrix";
+import { Mat4, Quat, Vec3 } from "gl-matrix";
+import GUI from "lil-gui";
 
 // 1. ADAPTER, NAPRAVA, PLATNO
 const adapter = await navigator.gpu.requestAdapter();
@@ -18,6 +19,26 @@ if (context === null) {
 }
 
 
+let translation = new Vec3(0, 0, 0);
+let rotation = new Vec3(45, 45, 0);
+let scale = new Vec3(1, 1, 1);
+
+//GUI
+const gui = new GUI();
+const objectPosition = gui.addFolder("Position");
+objectPosition.add(translation, 0, -10, 10, 0.1).name("x");
+objectPosition.add(translation, 1, -10, 10, 0.1).name("y");
+objectPosition.add(translation, 2, -10, 10, 0.1).name("z");
+
+const objectRotation = gui.addFolder("Rotation");
+objectRotation.add(rotation, 0, -180, 180, 0.1).name("x");
+objectRotation.add(rotation, 1, -180, 180, 0.1).name("y");
+objectRotation.add(rotation, 2, -180, 180, 0.1).name("z");
+
+const objectScale = gui.addFolder("Scale");
+objectScale.add(scale, 0, 0.1, 10, 0.1).name("x");
+objectScale.add(scale, 1, 0.1, 10, 0.1).name("y");
+objectScale.add(scale, 2, 0.1, 10, 0.1).name("z");
 
 
 const format = navigator.gpu.getPreferredCanvasFormat(); // format barve za izris
@@ -249,9 +270,6 @@ const viewMatrix = Mat4.fromTranslation(new Mat4(), [0, 0, -5]);
 const projectionMatrix = Mat4.perspectiveZO(new Mat4(), 1, 1, 0.01, 1000);
 const modelMatrix = new Mat4();
 
-let translation = new Vec3(0, 0, 0);
-let rotation = new Vec3(45, 45, 0);
-let scale = new Vec3(1, 1, 1);
 
 
 
@@ -306,13 +324,13 @@ function update(){
   render();
   const time = performance.now() / 1000;
 
-  modelMatrix.identity()
-    .translate(translation)
-    .rotateZ(degToRad(rotation[2]))
-    .rotateY(degToRad(rotation[1]))
-    .rotateX(degToRad(rotation[0]))
-    .scale(scale);
 
+    Mat4.fromRotationTranslationScale(
+      modelMatrix,
+      Quat.fromEuler(new Quat(), rotation[0], rotation[1], rotation[2]),
+      translation,
+      scale,
+    );
   requestAnimationFrame(update); 
 
 }
