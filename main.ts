@@ -1,4 +1,4 @@
-import { Mat4 } from "gl-matrix";
+import { Mat4, Vec3 } from "gl-matrix";
 
 // 1. ADAPTER, NAPRAVA, PLATNO
 const adapter = await navigator.gpu.requestAdapter();
@@ -159,6 +159,8 @@ class objekt {
 
     const normalMatrix = new Mat4();
     Mat4.copy(normalMatrix, modelMatrix);
+
+
     normalMatrix.invert().transpose();
     
     device.queue.writeBuffer(this.uniformBuffer, 64, normalMatrix);
@@ -247,6 +249,10 @@ const viewMatrix = Mat4.fromTranslation(new Mat4(), [0, 0, -5]);
 const projectionMatrix = Mat4.perspectiveZO(new Mat4(), 1, 1, 0.01, 1000);
 const modelMatrix = new Mat4();
 
+let translation = new Vec3(0, 0, 0);
+let rotation = new Vec3(45, 45, 0);
+let scale = new Vec3(1, 1, 1);
+
 
 
 // 7. IZRIS
@@ -299,7 +305,14 @@ function render() {
 function update(){
   render();
   const time = performance.now() / 1000;
-  modelMatrix.identity().rotateX(time * 0.6).rotateY(time * 0.7);
+
+  modelMatrix.identity()
+    .translate(translation)
+    .rotateZ(degToRad(rotation[2]))
+    .rotateY(degToRad(rotation[1]))
+    .rotateX(degToRad(rotation[0]))
+    .scale(scale);
+
   requestAnimationFrame(update); 
 
 }
@@ -307,3 +320,6 @@ function update(){
 requestAnimationFrame(update);
 
 
+function degToRad(degrees: number): number {
+  return degrees * (Math.PI / 180);
+}
