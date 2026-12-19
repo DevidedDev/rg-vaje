@@ -22,6 +22,7 @@ var<uniform> uniforms: Uniforms;
 const angle = radians(40);
 const rotation = mat4x4f(
     vec4f(cos(angle), -sin(angle), 0,0),
+    
     vec4f(sin(angle), cos(angle), 0,0),
     vec4f(0, 0, 1,0),
     vec4f(0, 0, 0, 1)
@@ -47,17 +48,19 @@ fn fragment(input: FragmentInput) -> FragmentOutput {
     let lightColor = vec3f(1.0, 1.0, 1.0);
 
    let lightPosition = vec3f(-1.0, 1.0, 1.0);
-let L = normalize(lightPosition - input.position);
-let N = normalize(input.normal);
+    let L = normalize(lightPosition - input.position);
+    let N = normalize(input.normal);
 
-let distance = length(lightPosition - input.position);
-let attenuation = 1.0 / (distance * distance);
-let lightIntensity = lightColor * attenuation;
-let lambertFactor = max(dot(L, N), 0.0) * lightIntensity;
-output.color = vec4f(materialColor.rgb * lambertFactor, materialColor.a);
+    let distance = length(lightPosition - input.position);
+    let attenuation = 1.0 / (distance * distance);
+    let lightIntensity = lightColor * attenuation;
+    let lambertFactor = max(dot(L, N), 0.0) * lightIntensity;
 
-    output.color = vec4f(materialColor.rgb * lambertFactor * lightColor, materialColor.a);
+    let ambient = 0.3;
+    let ambientColor = vec3f(1.0, 1.0, 1.0);
+    let ambientFactor = ambient * ambientColor;
 
+    output.color = vec4f(materialColor.rgb * (lambertFactor + ambientFactor), materialColor.a);
     return output;
 }
 
